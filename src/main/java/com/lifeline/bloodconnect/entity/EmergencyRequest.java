@@ -7,10 +7,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "emergency_requests")
+@SQLDelete(sql = "UPDATE emergency_requests SET active = false WHERE id = ? AND version = ?")
+@SQLRestriction("active = true")
 @Getter
 @Setter
 @NoArgsConstructor

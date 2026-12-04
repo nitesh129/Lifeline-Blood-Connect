@@ -27,7 +27,8 @@ public class DonorService {
 
     @Transactional
     public DonorResponseDto register(DonorRegisterRequest req) {
-        if (userRepository.existsByPhone(req.phone())) {
+        // in register():
+        if (userRepository.countByPhoneIncludingDeleted(req.phone()) > 0) {
             throw new DuplicateResourceException("Phone already registered: " + req.phone());
         }
 
@@ -51,15 +52,14 @@ public class DonorService {
 
     @Transactional(readOnly = true)
     public List<DonorResponseDto> getAll() {
-        return donorRepository.findAllByActiveTrue().stream().map(DonorResponseDto::from).toList();
+        // in getAll():
+        return donorRepository.findAll().stream().map(DonorResponseDto::from).toList();
     }
 
     @Transactional(readOnly = true)
     public DonorResponseDto getById(Long id) {
-        return DonorResponseDto.from(
-                donorRepository.findByIdAndActiveTrue(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("Donor not found",id))
-        );
+        // in getById():
+        return DonorResponseDto.from(findActive(id));
     }
 
     @Transactional
@@ -76,12 +76,14 @@ public class DonorService {
     @Transactional
     public void delete(Long id) {
         Donor donor = findActive(id);
-        donor.setActive(false);              // soft delete: the row stays
-        donor.getUser().setActive(false);
+        userRepository.delete(donor.getUser());   // becomes UPDATE users SET active = false
+        donorRepository.delete(donor);            // becomes UPDATE donors SET active = false
     }
 
+    // findActive():
     private Donor findActive(Long id) {
-        return donorRepository.findByIdAndActiveTrue(id)
+        return donorRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Donor", id));
     }
+
 }

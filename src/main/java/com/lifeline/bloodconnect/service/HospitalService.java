@@ -27,7 +27,7 @@ public class HospitalService {
 
     @Transactional
     public HospitalResponseDto register(HospitalRegisterRequest req) {
-        if (userRepository.existsByPhone(req.phone())) {
+        if (userRepository.countByPhoneIncludingDeleted(req.phone()) > 0) {
             throw new DuplicateResourceException("Phone already registered: " + req.phone());
         }
 
@@ -50,7 +50,7 @@ public class HospitalService {
 
     @Transactional(readOnly = true)
     public List<HospitalResponseDto> getAll() {
-        return hospitalRepository.findAllByActiveTrue().stream().map(HospitalResponseDto::from).toList();
+        return hospitalRepository.findAll().stream().map(HospitalResponseDto::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -72,12 +72,12 @@ public class HospitalService {
     @Transactional
     public void delete(Long id) {
         Hospital hospital = findActive(id);
-        hospital.setActive(false);
-        hospital.getUser().setActive(false);
+        userRepository.delete(hospital.getUser());   // becomes UPDATE users SET active = false
+        hospitalRepository.delete(hospital);            // becomes UPDATE hospitals SET active = false
     }
 
     private Hospital findActive(Long id) {
-        return hospitalRepository.findByIdAndActiveTrue(id)
+        return hospitalRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hospital", id));
     }
 }
