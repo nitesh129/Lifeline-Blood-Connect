@@ -30,7 +30,11 @@ management:
         include: health,info
   endpoint:
     health:
-      show-details: always
+      show-details: when - authorized
   health:
     redis:
       enabled: false   # re-enable when Redis is running (Redis day)
+
+logging:
+   level:
+     org.springframework.security: DEBUG
