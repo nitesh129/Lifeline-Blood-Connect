@@ -7,5 +7,5 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DonorRepository extends JpaRepository<Donor, Long> {
-
+    boolean existsByIdAndUserId(Long id, Long userId);
 }

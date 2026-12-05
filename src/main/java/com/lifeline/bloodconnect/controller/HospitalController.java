@@ -1,13 +1,13 @@
 package com.lifeline.bloodconnect.controller;
 
-import com.lifeline.bloodconnect.dto.request.HospitalRegisterRequest;
+import com.lifeline.bloodconnect.dto.response.HospitalResponseDto;
 import com.lifeline.bloodconnect.dto.request.HospitalUpdateRequest;
 import com.lifeline.bloodconnect.dto.response.HospitalResponseDto;
 import com.lifeline.bloodconnect.service.HospitalService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,28 +19,27 @@ public class HospitalController {
 
     private final HospitalService hospitalService;
 
-    @PostMapping
-    public ResponseEntity<HospitalResponseDto> register(@Valid @RequestBody HospitalRegisterRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(hospitalService.register(request));
-    }
-
     @GetMapping
+    @PreAuthorize("hasAnyRole('DONOR','HOSPITAL')")
     public List<HospitalResponseDto> getAll() {
         return hospitalService.getAll();
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('DONOR','HOSPITAL')")
     public HospitalResponseDto getById(@PathVariable Long id) {
         return hospitalService.getById(id);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('HOSPITAL') and @guard.isHospitalOwner(#id, authentication)")
     public HospitalResponseDto update(@PathVariable Long id, @Valid @RequestBody HospitalUpdateRequest request) {
         return hospitalService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('HOSPITAL') and @guard.isHospitalOwner(#id, authentication)")
     public void delete(@PathVariable Long id) {
         hospitalService.delete(id);
     }
