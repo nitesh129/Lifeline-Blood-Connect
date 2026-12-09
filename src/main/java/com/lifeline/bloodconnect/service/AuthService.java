@@ -2,6 +2,7 @@ package com.lifeline.bloodconnect.service;
 
 import com.lifeline.bloodconnect.dto.response.AuthResponse;
 import com.lifeline.bloodconnect.dto.request.LoginRequest;
+import com.lifeline.bloodconnect.exception.PhoneNotVerifiedException;
 import com.lifeline.bloodconnect.security.JwtService;
 import com.lifeline.bloodconnect.security.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,17 @@ public class AuthService {
     private final JwtService jwtService;
 
     public AuthResponse login(LoginRequest request) {
-        // Throws BadCredentialsException on a wrong phone or password,
-        // which our GlobalExceptionHandler turns into a 401.
+        // Throws BadCredentialsException on a wrong phone or password -> 401
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.phone(), request.password()));
 
         UserDetailsImpl user = (UserDetailsImpl) auth.getPrincipal();
+
+        // Checked AFTER the password, so an unverified status is only revealed to someone who knows it
+        if (!user.isPhoneVerified()) {
+            throw new PhoneNotVerifiedException();
+        }
+
         String token = jwtService.generateToken(user);
 
         return new AuthResponse(token, "Bearer", jwtService.getExpirationMs() / 1000,

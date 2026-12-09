@@ -18,10 +18,17 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    out-of-order: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        enabled: false
 
 server:
   port: 8080
-
 
 management:
   endpoints:
@@ -30,15 +37,19 @@ management:
         include: health,info
   endpoint:
     health:
-      show-details: when - authorized
-  health:
-    redis:
-      enabled: false   # re-enable when Redis is running (Redis day)
+      show-details: when_authorized
+
 
 logging:
-   level:
-     org.springframework.security: DEBUG
+  level:
+    org.springframework.security: DEBUG
+
 app:
   jwt:
     secret: ${JWT_SECRET:change-me-dev-only-secret-key-at-least-32-bytes-long}
-    expiration-ms: 3600000   # 1 hour
+    expiration-ms: 3600000
+  otp:
+    ttl-minutes: 5
+    max-sends-per-hour: 3
+    resend-cooldown-seconds: 60
+    max-attempts: 5
